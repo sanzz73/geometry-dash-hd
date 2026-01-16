@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Geometry Dash HD</title>
+
+<style>
+  body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: radial-gradient(circle at center, #0a0a0a, #000);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// === HD / RETINA SCALE ===
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  canvas.style.width = innerWidth + "px";
+  canvas.style.height = innerHeight + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+addEventListener("resize", resize);
+
+let ground = innerHeight * 0.78;
+
+// PLAYER
+let player = {
+  x: innerWidth * 0.15,
+  y: ground - 22,
+  size: 22,
+  vy: 0,
+  jump: -13
+};
+
+let gravity = 1.25;
+let speed = 9;
+let score = 0;
+let gameOver = false;
+let obstacles = [];
+
+// INPUT
+function jump() {
+  if (player.y >= ground - player.size) {
+    player.vy = player.jump;
+  }
+}
+addEventListener("touchstart", jump);
+addEventListener("click", jump);
+
+// SPAWN SPIKES
+function spawnObstacle() {
+  let type = Math.floor(Math.random() * 3);
+
+  if (type === 0) {
+    obstacles.push({ x: innerWidth, y: ground, size: 26 });
+  } else if (type === 1) {
+    obstacles.push({ x: innerWidth, y: ground, size: 26 });
+    obstacles.push({ x: innerWidth + 34, y: ground, size: 26 });
+  } else {
+    obstacles.push({ x: innerWidth, y: ground, size: 40 });
+  }
+}
+setInterval(spawnObstacle, 500);
+
+// DRAW SPIKE (SEGITIGA)
+function drawSpike(x, y, size) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + size / 2, y - size);
+  ctx.lineTo(x + size, y);
+  ctx.closePath();
+
+  ctx.fillStyle = "#ff0033";
+  ctx.shadowColor = "#ff0033";
+  ctx.shadowBlur = 15;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function update() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+  // GROUND
+  ctx.fillStyle = "#00ffff";
+  ctx.shadowColor = "#00ffff";
+  ctx.shadowBlur = 10;
+  ctx.fillRect(0, ground, innerWidth, 4);
+  ctx.shadowBlur = 0;
+
+  // PLAYER
+  player.vy += gravity;
+  player.y += player.vy;
+  if (player.y > ground - player.size) {
+    player.y = ground - player.size;
+    player.vy = 0;
+  }
+
+  ctx.fillStyle = "#00ffff";
+  ctx.shadowColor = "#00ffff";
+  ctx.shadowBlur = 20;
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+  ctx.shadowBlur = 0;
+
+  // OBSTACLES
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    let o = obstacles[i];
+    o.x -= speed;
+    drawSpike(o.x, o.y, o.size);
+
+    // COLLISION (approx)
+    if (
+      player.x < o.x + o.size &&
+      player.x + player.size > o.x &&
+      player.y + player.size > o.y - o.size
+    ) {
+      gameOver = true;
+    }
+
+    if (o.x + o.size < 0) obstacles.splice(i, 1);
+  }
+
+  // SCORE + SCALE
+  score++;
+  if (score % 400 === 0) speed += 0.6;
+
+  ctx.fillStyle = "white";
+  ctx.font = "22px Arial";
+  ctx.fillText("Score: " + score, 20, 40);
+
+  if (gameOver) {
+    ctx.font = "42px Arial";
+    ctx.fillText("GAME OVER", innerWidth / 2 - 140, innerHeight / 2);
+    ctx.font = "20px Arial";
+    ctx.fillText("Tap untuk restart", innerWidth / 2 - 90, innerHeight / 2 + 40);
+    return;
+  }
+
+  requestAnimationFrame(update);
+}
+
+addEventListener("touchstart", () => {
+  if (gameOver) location.reload();
+});
+
+update();
+</script>
+
+</body>
+</html>
